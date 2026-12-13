@@ -1,1 +1,2 @@
 sqlite3_web/benchmark/sql/* -linguist-detectable
+sqlite3/src/sqlite3mc/** -text linguist-vendored

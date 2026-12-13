@@ -7,6 +7,7 @@ import '../database.dart';
 import '../sqlite3.dart';
 import '../statement.dart';
 import 'libsqlite3.g.dart' as libsqlite3;
+import 'bindings.dart' show FfiDatabase, QueryHooks;
 import 'implementation.dart';
 
 /// Provides access to `sqlite3` functions, such as opening new databases.
@@ -244,4 +245,50 @@ abstract class PreparedStatement implements CommonPreparedStatement {
   /// This is an advanced and low-level API that can be used to transfer
   /// ownership of statements originally opened in Dart to native code.
   Pointer<void> leak();
+}
+
+/// Native controls for connections owned by the telosnex-sqlite3mc build.
+/// Hooks are synchronous, run on this isolate, and must not call the database.
+/// Replace a hook only between statements. Closing the connection frees both.
+extension NativeQueryControls on Database {
+  FfiDatabase get _owned {
+    final db = this as FfiDatabaseImplementation;
+    db.ensureOpen();
+    if (db.isBorrowed) {
+      throw StateError('Query controls require an owned connection');
+    }
+    return db.ffiDatabase;
+  }
+
+  /// Allow an operation only if the callback returns true. An exception denies
+  /// it. Arguments match sqlite3_set_authorizer, including the innermost view
+  /// or trigger name in `source`. Pass null to uninstall.
+  void setAuthorizer(
+    bool Function(
+      int action,
+      String? first,
+      String? second,
+      String? schema,
+      String? source,
+    )?
+    allow,
+  ) => _owned.installAuthorizer(allow);
+
+  /// Interrupt if the callback returns true or throws. The interval is an
+  /// approximate number of VM instructions. Pass null to uninstall.
+  void setProgressHandler(
+    bool Function()? shouldInterrupt, {
+    int interval = 1000,
+  }) {
+    RangeError.checkValueInInterval(interval, 1, 0x7fffffff, 'interval');
+    _owned.installProgressHandler(interval, shouldInterrupt);
+  }
+
+  /// Returns the previous sqlite3_limit for [category]. Omit [value] to read
+  /// without changing it. SQLite clamps new values to its compile-time maxima.
+  int limit(int category, [int value = -1]) {
+    RangeError.checkValueInInterval(category, 0, 0x7fffffff, 'category');
+    RangeError.checkValueInInterval(value, -1, 0x7fffffff, 'value');
+    return _owned.limit(category, value);
+  }
 }

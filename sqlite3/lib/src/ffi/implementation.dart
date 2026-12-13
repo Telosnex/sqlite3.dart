@@ -164,6 +164,9 @@ final class FfiDatabaseImplementation extends DatabaseImplementation
 
   @override
   Pointer<void> leak() {
+    if (ffiDatabase.hasQueryHooks) {
+      throw StateError('Remove query hooks before transferring a connection');
+    }
     ffiDatabase.detachFinalizer();
     isBorrowed = true;
 

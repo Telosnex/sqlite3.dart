@@ -18,6 +18,8 @@ import 'libsqlite3.g.dart';
 import 'libsqlite3.g.dart' as libsqlite3;
 import 'memory.dart';
 
+part 'query_controls.dart';
+
 /// The only instance of [FfiBindings].
 ///
 /// Since bindings are using native assets, these bindings don't hold any state
@@ -882,6 +884,9 @@ final class FfiDatabase implements RawSqliteDatabase, Finalizable {
   final _FunctionFinalizers _functions = _FunctionFinalizers();
   final Object _detachToken = Object();
 
+  NativeCallable<_Authorizer>? _authorizer;
+  NativeCallable<_Progress>? _progress;
+  bool get hasQueryHooks => _authorizer != null || _progress != null;
   NativeCallable<_UpdateHook>? _installedUpdateHook;
   NativeCallable<_CommitHook>? _installedCommitHook;
   NativeCallable<_RollbackHook>? _installedRollbackHook;

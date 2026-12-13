@@ -1,0 +1,38 @@
+# Telosnex native SQLite
+
+Use `sqlite3/` from a commit on `telosnex_main` and set the root pubspec:
+
+```yaml
+hooks:
+  user_defines:
+    sqlite3:
+      source: telosnex-sqlite3mc
+```
+
+This builds `sqlite3mc` from source with authorization, progress callbacks
+and runtime limits. `source: sqlite3mc` still selects upstream binaries.
+The hook keeps the same asset ID and library name. WASM is separate.
+
+`Database.setAuthorizer`, `setProgressHandler` and `limit` are native APIs,
+not a query policy. Use an owned connection and close it on its isolate.
+Install hooks before preparing statements and leave them installed through
+execution. SQLite can prepare a statement again in `sqlite3_step`.
+
+## Updating the cipher
+
+The two unmodified files `sqlite3mc_amalgamation.{c,h}` in `sqlite3/src/sqlite3mc`
+come from [2.8.0, SQLite 3.54.1](https://github.com/utelle/SQLite3MultipleCiphers/releases/download/v2.8.0/sqlite3mc-2.8.0-sqlite-3.54.1-amalgamation.zip).
+Archive SHA-256: `426d5f6c1800f6da21bb2f6b8c1ec8f7cd219b48bc4d54319859e5c345444c0f`.
+Check the archive against the GitHub release digest before replacing the files.
+Copy `LICENSE`, `LICENSE.spdx` and `licenses/` from the matching tag. Refresh
+`sqlite3/LICENSE` with the notices for Flutter. Update the version assertion.
+
+Do not use MC 2.7.0 or 2.7.1: the VFS short-read fix is in upstream PR 316.
+Run `dart pub get` here, then in `sqlite3/` run:
+
+```sh
+dart test test/ffi/query_controls_test.dart test/ffi/encryption_test.dart
+```
+
+Also run the consuming app's fresh encrypted-store regression on macOS and
+Linux ARM64 before moving its dependency pin.

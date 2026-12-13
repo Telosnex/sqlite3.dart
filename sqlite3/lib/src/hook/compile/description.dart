@@ -65,6 +65,25 @@ sealed class SqliteBinary {
       case null:
       case 'sqlite3':
         return fromGitHub(LibraryType.sqlite3);
+      case 'telosnex-sqlite3mc':
+        // Build from the pinned source even when the prebuilt cache is warm.
+        final flags = CompilerDefines.defaults()
+          ..remove('SQLITE_OMIT_AUTHORIZATION')
+          ..remove('SQLITE_OMIT_PROGRESS_CALLBACK')
+          ..['SQLITE_MAX_EXPR_DEPTH'] = '1000';
+        return CompileSqlite(
+          libraryName: 'sqlite3mc',
+          sourceFiles: [
+            input.packageRoot
+                .resolve('src/sqlite3mc/sqlite3mc_amalgamation.c')
+                .toFilePath(),
+          ],
+          defines: flags,
+          additionalIncludes: const [],
+          additionalFlags: const [],
+          additionalLibraryDirectories: const [],
+          additionalLibraries: const [],
+        );
       case 'sqlite3mc':
         return fromGitHub(LibraryType.sqlite3mc);
       case 'sqlcipher':
@@ -398,7 +417,10 @@ final class CompileSqlite implements SqliteBinary {
   /// Additional libraries to link.
   final List<String> additionalLibraries;
 
+  final String libraryName;
+
   CompileSqlite({
+    this.libraryName = 'sqlite3',
     required this.sourceFiles,
     required this.defines,
     required this.additionalIncludes,

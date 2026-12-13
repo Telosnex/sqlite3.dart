@@ -24,3 +24,7 @@ workspace:
 
   - legacy/sqlcipher_flutter_libs
   - legacy/sqlite3_flutter_libs
+hooks:
+  user_defines:
+    sqlite3:
+      source: telosnex-sqlite3mc

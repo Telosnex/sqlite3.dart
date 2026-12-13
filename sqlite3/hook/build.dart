@@ -35,6 +35,7 @@ void main(List<String> args) async {
           ),
         );
       case CompileSqlite(
+        :final libraryName,
         :final sourceFiles,
         :final defines,
         :final additionalIncludes,
@@ -46,7 +47,7 @@ void main(List<String> args) async {
         final toolchain = _Toolchain.forBuild(input.config.code);
 
         final library = CBuilder.library(
-          name: 'sqlite3',
+          name: libraryName,
           packageName: 'sqlite3',
           assetName: name,
           sources: sourceFiles,
@@ -60,14 +61,14 @@ void main(List<String> args) async {
             ...await toolchain.extraBuildFlags(input, defines),
             // Setting DT_SONAME makes loading the library faster
             // (https://github.com/simolus3/sqlite3.dart/issues/451).
-            if (targetOS == OS.android) '-Wl,-soname,libsqlite3.so',
+            if (targetOS == OS.android) '-Wl,-soname,lib$libraryName.so',
             if (targetOS case OS.iOS || OS.macOS) ...[
               '-headerpad_max_install_names',
               // clang would use the temporary directory passed by
               // native_toolchain_c otherwise. So this makes improves
               // reproducibility.
               '-install_name',
-              '@rpath/libsqlite3.dylib',
+              '@rpath/lib$libraryName.dylib',
             ],
             ...additionalFlags,
           ],
@@ -104,6 +105,15 @@ enum _Toolchain {
     bool isEnabled(String define) {
       return defines.flags.containsKey(define) && defines.flags[define] != '0';
     }
+
+    // These bindings are maintained outside the generated ffigen file.
+    if (!defines.containsKey('SQLITE_OMIT_AUTHORIZATION')) {
+      yield 'sqlite3_set_authorizer';
+    }
+    if (!defines.containsKey('SQLITE_OMIT_PROGRESS_CALLBACK')) {
+      yield 'sqlite3_progress_handler';
+    }
+    yield 'sqlite3_limit';
 
     for (final symbol in usedSqliteSymbols) {
       var available = true;
