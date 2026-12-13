@@ -25,7 +25,13 @@ base class WasmModuleLoader {
   /// which can be provided by overriding this method to install additional
   /// namespaces.
   JSObject createImportObject() {
-    return JSObject()..['dart'] = createJSInteropWrapper(_dartFunctions);
+    // WASI SDK 35 also imports random_get for libc's entropy source.
+    int randomGet(int address, int length) =>
+        _dartFunctions.xRandomness(null, length, address);
+    return JSObject()
+      ..['dart'] = createJSInteropWrapper(_dartFunctions)
+      ..['wasi_snapshot_preview1'] = (JSObject()
+        ..['random_get'] = randomGet.toJS);
   }
 
   /// Instantiates a module by calling `WebAssembly.instantiateStreaming`

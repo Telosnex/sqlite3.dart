@@ -36,3 +36,17 @@ dart test test/ffi/query_controls_test.dart test/ffi/encryption_test.dart
 
 Also run the consuming app's fresh encrypted-store regression on macOS and
 Linux ARM64 before moving its dependency pin.
+
+## Web query database
+
+From the repository root, with WASI SDK 35:
+
+```sh
+dart sqlite3_wasm_build/tool/build_query_wasm.dart /path/to/wasi-sdk /tmp/chat_query.wasm
+```
+
+This uses the pinned SQLite3MC source and no network downloads. The query
+module caps linear memory at 64 MiB. It is separate from the OPFS module.
+Use `WasmSqlite3` with the in-memory VFS. The `WasmQueryControls` extension
+mirrors the native hooks. Close each owned database explicitly. Older modules
+can still run ordinary queries but lack these exports.

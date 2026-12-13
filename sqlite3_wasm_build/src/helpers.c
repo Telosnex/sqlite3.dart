@@ -419,3 +419,16 @@ SQLITE_API int dart_sqlite3_busy_handler(sqlite3* db, __externref_t callback) {
   return sqlite3_busy_handler(db, &dartBusyHandler,
                               host_object_insert(callback));
 }
+
+// Keep callback state per connection in the importing Dart instance.
+import_dart("query_authorize") extern int query_authorize(
+    void*, int, const char*, const char*, const char*, const char*);
+import_dart("query_progress") extern int query_progress(void*);
+
+SQLITE_API int dart_sqlite3_authorizer(sqlite3* db, int enable) {
+  return sqlite3_set_authorizer(db, enable ? query_authorize : NULL, db);
+}
+
+SQLITE_API void dart_sqlite3_progress(sqlite3* db, int interval) {
+  sqlite3_progress_handler(db, interval, interval ? query_progress : NULL, db);
+}

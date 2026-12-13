@@ -18,7 +18,45 @@ import 'js_interop.dart';
 import 'sqlite3_wasm.g.dart';
 import 'wasm_interop.dart';
 
+typedef WasmAuthorizer = bool Function(int, String?, String?, String?, String?);
+
 final class DartBridgeCallbacks {
+  final authorizers = <int, WasmAuthorizer>{};
+  final progressHandlers = <int, bool Function()>{};
+
+  @JSExport('query_authorize')
+  int authorize(
+    int db,
+    int action,
+    int first,
+    int second,
+    int schema,
+    int source,
+  ) {
+    try {
+      final read = memory.readNullableString;
+      final allowed = authorizers[db]?.call(
+        action,
+        read(first),
+        read(second),
+        read(schema),
+        read(source),
+      );
+      return allowed == true ? 0 : 1;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  @JSExport('query_progress')
+  int progress(int db) {
+    try {
+      return progressHandlers[db]?.call() == false ? 0 : 1;
+    } catch (_) {
+      return 1;
+    }
+  }
+
   // We only have access to bindings and memory after instantiating the module.
   late final WasmBindings bindings;
   late final Memory memory;

@@ -25,6 +25,9 @@ const stableFunctions = {
   'sqlite3_temp_directory',
   'sqlite3_open_v2',
   'sqlite3_close_v2',
+  'sqlite3_limit',
+  'dart_sqlite3_authorizer',
+  'dart_sqlite3_progress',
   'sqlite3_column_name',
   'sqlite3_extended_result_codes',
   'sqlite3_extended_errcode',
@@ -102,4 +105,8 @@ const stableFunctions = {
 };
 
 /// Newer functions that aren't available in older WASM bundles.
-const unstable = <String>{'sqlite3_db_status64', 'sqlite3_stmt_busy', 'dart_sqlite3_trace'};
+const unstable = <String>{
+  'sqlite3_db_status64',
+  'sqlite3_stmt_busy',
+  'dart_sqlite3_trace',
+};

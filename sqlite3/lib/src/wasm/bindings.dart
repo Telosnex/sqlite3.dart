@@ -243,6 +243,8 @@ final class WasmDatabase implements RawSqliteDatabase {
 
   @override
   void sqlite3_close_v2() {
+    bindings.callbacks.authorizers.remove(db);
+    bindings.callbacks.progressHandlers.remove(db);
     bindings.databaseFinalizer?.detach(detach);
     final rc = bindings.sqlite3_close_v2(db);
     // sqlite3_close_v2 can't fail, see FfiDatabase.sqlite3_close_v2.

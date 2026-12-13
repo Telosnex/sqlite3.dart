@@ -20,3 +20,4 @@ export 'src/wasm/vfs/async_opfs/client.dart' show WasmVfs;
 export 'src/wasm/vfs/async_opfs/worker.dart' show WorkerOptions, VfsWorker;
 export 'src/wasm/loader.dart' show WasmModuleLoader;
 export 'src/wasm/sqlite3.dart';
+export 'src/wasm/query_controls.dart';
