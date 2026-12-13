@@ -6,8 +6,9 @@ import 'dart:ffi';
 import '../database.dart';
 import '../sqlite3.dart';
 import '../statement.dart';
+import '../text_stream.dart';
 import 'libsqlite3.g.dart' as libsqlite3;
-import 'bindings.dart' show FfiDatabase, QueryHooks;
+import 'bindings.dart' show FfiDatabase, QueryHooks, StreamHook;
 import 'implementation.dart';
 
 /// Provides access to `sqlite3` functions, such as opening new databases.
@@ -259,6 +260,11 @@ extension NativeQueryControls on Database {
     }
     return db.ffiDatabase;
   }
+
+  /// Register dart_stream and remove connection-local modules on a disposable database.
+  /// Use CREATE VIRTUAL TABLE t USING dart_stream(a,b,...) with 1-16 names.
+  void installTextStream(SqliteTextStream source, {int? orderColumn}) =>
+      _owned.installStream(source, orderColumn ?? -1);
 
   /// Allow an operation only if the callback returns true. An exception denies
   /// it. Arguments match sqlite3_set_authorizer, including the innermost view

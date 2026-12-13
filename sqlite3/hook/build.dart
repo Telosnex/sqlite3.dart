@@ -114,6 +114,7 @@ enum _Toolchain {
       yield 'sqlite3_progress_handler';
     }
     yield 'sqlite3_limit';
+    if (isEnabled('TELOSNEX_STREAM')) yield 'dart_sqlite3_stream';
 
     for (final symbol in usedSqliteSymbols) {
       var available = true;

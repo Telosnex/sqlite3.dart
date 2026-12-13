@@ -2,6 +2,7 @@ import 'dart:js_interop';
 
 import '../database.dart';
 import '../implementation/database.dart';
+import '../text_stream.dart';
 import 'bindings.dart';
 import 'injected_values.dart';
 
@@ -10,6 +11,8 @@ extension type _Controls(JSObject exports) {
   external int authorize(int db, int enable);
   @JS('dart_sqlite3_progress')
   external void progress(int db, int interval);
+  @JS('dart_sqlite3_stream')
+  external int stream(int db, int orderColumn);
   @JS('sqlite3_limit')
   external int limit(int db, int category, int value);
 }
@@ -22,6 +25,20 @@ extension WasmQueryControls on CommonDatabase {
     impl.ensureOpen();
     if (impl.isBorrowed) throw StateError('Expected an owned connection');
     return impl.database as WasmDatabase;
+  }
+
+  /// Registers dart_stream on a disposable query connection only.
+  void installTextStream(SqliteTextStream source, {int? orderColumn}) {
+    final raw = _owned;
+    final hooks = raw.bindings.callbacks.textStreams;
+    if (hooks.containsKey(raw.db)) throw StateError('Stream already installed');
+    if (_Controls(
+          raw.bindings.instance.exports,
+        ).stream(raw.db, orderColumn ?? -1) !=
+        0) {
+      throw StateError('Stream installation failed');
+    }
+    hooks[raw.db] = source;
   }
 
   void setAuthorizer(WasmAuthorizer? allow) {

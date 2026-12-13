@@ -3,7 +3,11 @@ import 'dart:io';
 /// Writes flags for clang that will `-Wl,--export` all symbols used by the
 /// `sqlite3` Dart package on the web.
 void main(List<String> args) {
-  final symbols = [...stableFunctions, ...unstable];
+  final symbols = [
+    ...stableFunctions,
+    ...unstable,
+    if (args.contains('--stream')) 'dart_sqlite3_stream',
+  ];
 
   final output = File(args[0]);
   output.writeAsStringSync(symbols.map((e) => '-Wl,--export=$e').join(' '));

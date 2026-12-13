@@ -13,6 +13,8 @@ import '../exception.dart';
 import '../functions.dart';
 import '../implementation/bindings.dart';
 import '../implementation/exception.dart';
+import '../implementation/text_stream.dart';
+import '../text_stream.dart';
 import '../vfs.dart';
 import 'libsqlite3.g.dart';
 import 'libsqlite3.g.dart' as libsqlite3;
@@ -886,7 +888,9 @@ final class FfiDatabase implements RawSqliteDatabase, Finalizable {
 
   NativeCallable<_Authorizer>? _authorizer;
   NativeCallable<_Progress>? _progress;
-  bool get hasQueryHooks => _authorizer != null || _progress != null;
+  bool _hasStream = false;
+  bool get hasQueryHooks =>
+      _hasStream || _authorizer != null || _progress != null;
   NativeCallable<_UpdateHook>? _installedUpdateHook;
   NativeCallable<_CommitHook>? _installedCommitHook;
   NativeCallable<_RollbackHook>? _installedRollbackHook;

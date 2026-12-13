@@ -21,4 +21,5 @@ export 'src/statement.dart'
         StatementParameters,
         CustomStatementParameter,
         RawPreparedStatement;
+export 'src/text_stream.dart';
 export 'src/vfs.dart';

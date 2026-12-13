@@ -50,3 +50,17 @@ module caps linear memory at 64 MiB. It is separate from the OPFS module.
 Use `WasmSqlite3` with the in-memory VFS. The `WasmQueryControls` extension
 mirrors the native hooks. Close each owned database explicitly. Older modules
 can still run ordinary queries but lack these exports.
+
+## Read-only virtual tables
+
+`installTextStream` registers the one-pass `dart_stream` module on a new,
+disposable database. Define 1–16 bare column names with trusted SQL, e.g.
+`CREATE VIRTUAL TABLE items USING dart_stream(id, label)`. All columns have
+TEXT affinity. The callback can use column bits and binary literal hints to
+reduce work. SQLite rechecks each predicate. Supply `orderColumn` only when
+the cursor implements both binary sort directions exactly. A second scan
+fails. A callback exception aborts the statement.
+
+The module removes other connection-local modules. SQLite can still resolve
+built-ins. Authorize reads separately. Finalize statements, release the source
+cursor, and close the disposable database on the same thread.

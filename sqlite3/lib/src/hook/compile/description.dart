@@ -68,12 +68,16 @@ sealed class SqliteBinary {
       case 'telosnex-sqlite3mc':
         // Build from the pinned source even when the prebuilt cache is warm.
         final flags = CompilerDefines.defaults()
+          ..['TELOSNEX_STREAM'] = '1'
           ..remove('SQLITE_OMIT_AUTHORIZATION')
           ..remove('SQLITE_OMIT_PROGRESS_CALLBACK')
           ..['SQLITE_MAX_EXPR_DEPTH'] = '1000';
         return CompileSqlite(
           libraryName: 'sqlite3mc',
           sourceFiles: [
+            input.packageRoot
+                .resolve('src/sqlite3mc/dart_stream.c')
+                .toFilePath(),
             input.packageRoot
                 .resolve('src/sqlite3mc/sqlite3mc_amalgamation.c')
                 .toFilePath(),

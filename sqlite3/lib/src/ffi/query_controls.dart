@@ -117,3 +117,65 @@ extension QueryHooks on FfiDatabase {
     next?.closeIn(_functions);
   }
 }
+
+typedef _StreamCall =
+    Int Function(
+      Pointer<sqlite3>,
+      Int,
+      Int,
+      Pointer<sqlite3_char>,
+      Int,
+      Pointer<Pointer<sqlite3_value>>,
+      Pointer<sqlite3_context>,
+    );
+
+@Native<
+  Int Function(Pointer<sqlite3>, Int, Pointer<NativeFunction<_StreamCall>>)
+>(assetId: _kAsset, symbol: 'dart_sqlite3_stream')
+external int _stream(
+  Pointer<sqlite3> db,
+  int orderColumn,
+  Pointer<NativeFunction<_StreamCall>> callback,
+);
+
+extension StreamHook on FfiDatabase {
+  void installStream(SqliteTextStream source, int orderColumn) {
+    if (_hasStream) throw StateError('Stream already installed');
+    final call = NativeCallable<_StreamCall>.isolateLocal((
+      Pointer<sqlite3> _,
+      int op,
+      int flags,
+      Pointer<sqlite3_char> plan,
+      int n,
+      Pointer<Pointer<sqlite3_value>> args,
+      Pointer<sqlite3_context> ctx,
+    ) {
+      try {
+        if (op == -1) return source.moveNext() ? 1 : 0;
+        if (op == -2) {
+          startTextStream(
+            source,
+            flags,
+            plan.readString(),
+            _ValueList(n, args),
+          );
+        } else {
+          FfiContext(ctx).sqlite3_result_text(source.column(op));
+        }
+        return 0;
+      } catch (_) {
+        return -1;
+      }
+    }, exceptionalReturn: -1)..keepIsolateAlive = false;
+    try {
+      if (_stream(db, orderColumn, call.nativeFunction) != 0) {
+        throw StateError('Stream installation failed');
+      }
+    } catch (_) {
+      call.close();
+      rethrow;
+    }
+    call.closeIn(_functions);
+    _hasStream = true;
+  }
+}

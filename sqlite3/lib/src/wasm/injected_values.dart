@@ -12,6 +12,8 @@ import '../database.dart';
 import '../functions.dart';
 import '../implementation/bindings.dart';
 import '../session.dart';
+import '../implementation/text_stream.dart';
+import '../text_stream.dart';
 import '../vfs.dart';
 import 'bindings.dart';
 import 'js_interop.dart';
@@ -21,6 +23,41 @@ import 'wasm_interop.dart';
 typedef WasmAuthorizer = bool Function(int, String?, String?, String?, String?);
 
 final class DartBridgeCallbacks {
+  final textStreams = <int, SqliteTextStream>{};
+
+  @JSExport('stream_call')
+  int streamCall(
+    int db,
+    int op,
+    int flags,
+    int plan,
+    int count,
+    int args,
+    int context,
+  ) {
+    try {
+      final source = textStreams[db]!;
+      if (op == -1) return source.moveNext() ? 1 : 0;
+      if (op == -2) {
+        startTextStream(
+          source,
+          flags,
+          memory.readString(plan),
+          WasmValueList(bindings, count, args),
+        );
+      } else {
+        WasmContext(
+          bindings,
+          context,
+          this,
+        ).sqlite3_result_text(source.column(op));
+      }
+      return 0;
+    } catch (_) {
+      return -1;
+    }
+  }
+
   final authorizers = <int, WasmAuthorizer>{};
   final progressHandlers = <int, bool Function()>{};
 

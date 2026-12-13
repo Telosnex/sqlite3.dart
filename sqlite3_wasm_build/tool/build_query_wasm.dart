@@ -15,7 +15,7 @@ void main(List<String> args) {
     File('$base.h').copySync('${temp.path}/sqlite3.h');
     patch.main([source.path]);
     final exports = '${temp.path}/exports.txt';
-    symbols.main([exports]);
+    symbols.main([exports, '--stream']);
     const dir = 'sqlite3_wasm_build/src';
     final result = Process.runSync('${args.first}/bin/clang', [
       '--target=wasm32-wasip1',
@@ -54,6 +54,7 @@ void main(List<String> args) {
         'getentropy',
       ])
         '$dir/$name.c',
+      'sqlite3/src/sqlite3mc/dart_stream.c',
       source.path,
       '@$exports',
       '-o',
