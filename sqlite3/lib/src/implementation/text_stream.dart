@@ -25,9 +25,9 @@ void startTextStream(
       ),
     );
   }
-  stream.start(flags & 0xffff, constraints, switch (flags >> 16) {
-    1 => false,
-    2 => true,
-    _ => null,
-  });
+  final column = ((flags >> 16) & 31) - 1;
+  final order = column < 0
+      ? null
+      : StreamOrder(column, (flags & (1 << 21)) != 0);
+  stream.start(flags & 0xffff, constraints, order);
 }

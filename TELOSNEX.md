@@ -57,7 +57,7 @@ can still run ordinary queries but lack these exports.
 disposable database. Define 1–16 bare column names with trusted SQL, e.g.
 `CREATE VIRTUAL TABLE items USING dart_stream(id, label)`. All columns have
 TEXT affinity. The callback can use column bits and binary literal hints to
-reduce work. SQLite rechecks each predicate. Supply `orderColumn` only when
+reduce work. SQLite rechecks each predicate. Set a column bit in `orderMask` only when
 the cursor implements both binary sort directions exactly. A second scan
 fails. A callback exception aborts the statement.
 

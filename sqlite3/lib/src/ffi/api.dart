@@ -263,8 +263,11 @@ extension NativeQueryControls on Database {
 
   /// Register dart_stream and remove connection-local modules on a disposable database.
   /// Use CREATE VIRTUAL TABLE t USING dart_stream(a,b,...) with 1-16 names.
-  void installTextStream(SqliteTextStream source, {int? orderColumn}) =>
-      _owned.installStream(source, orderColumn ?? -1);
+  void installTextStream(SqliteTextStream source, {int orderMask = 0}) =>
+      _owned.installStream(
+        source,
+        RangeError.checkValueInInterval(orderMask, 0, 0xffff, 'orderMask'),
+      );
 
   /// Allow an operation only if the callback returns true. An exception denies
   /// it. Arguments match sqlite3_set_authorizer, including the innermost view

@@ -134,12 +134,12 @@ typedef _StreamCall =
 >(assetId: _kAsset, symbol: 'dart_sqlite3_stream')
 external int _stream(
   Pointer<sqlite3> db,
-  int orderColumn,
+  int orderMask,
   Pointer<NativeFunction<_StreamCall>> callback,
 );
 
 extension StreamHook on FfiDatabase {
-  void installStream(SqliteTextStream source, int orderColumn) {
+  void installStream(SqliteTextStream source, int orderMask) {
     if (_hasStream) throw StateError('Stream already installed');
     final call = NativeCallable<_StreamCall>.isolateLocal((
       Pointer<sqlite3> _,
@@ -168,7 +168,7 @@ extension StreamHook on FfiDatabase {
       }
     }, exceptionalReturn: -1)..keepIsolateAlive = false;
     try {
-      if (_stream(db, orderColumn, call.nativeFunction) != 0) {
+      if (_stream(db, orderMask, call.nativeFunction) != 0) {
         throw StateError('Stream installation failed');
       }
     } catch (_) {

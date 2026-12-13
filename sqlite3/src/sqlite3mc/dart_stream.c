@@ -15,7 +15,7 @@ extern StreamCall dart_stream_call;
 typedef struct {
   sqlite3 *db;
   StreamCall *call;
-  int orderColumn;
+  int orderMask;
   int started;
 } Stream;
 
@@ -84,10 +84,16 @@ static int bestIndex(sqlite3_vtab *vtab, sqlite3_index_info *info) {
   if (!info->idxStr) return SQLITE_NOMEM;
   info->needToFreeIdxStr = 1;
   info->idxNum = (int)(info->colUsed & 0xffff);
-  int order = ((Table *)vtab)->stream->orderColumn;
-  if (order >= 0 && info->nOrderBy == 1 && info->aOrderBy[0].iColumn == order) {
-    info->orderByConsumed = 1;
-    info->idxNum |= info->aOrderBy[0].desc ? 0x20000 : 0x10000;
+  // Low 16 bits are projected columns, then a one-based order column and
+  // one direction bit. Consume only a single, explicitly supported order.
+  int mask = ((Table *)vtab)->stream->orderMask;
+  if (info->nOrderBy == 1) {
+    int col = info->aOrderBy[0].iColumn;
+    if (col >= 0 && col < 16 && (mask & (1 << col))) {
+      info->orderByConsumed = 1;
+      info->idxNum |= (col + 1) << 16;
+      if (info->aOrderBy[0].desc) info->idxNum |= 1 << 21;
+    }
   }
   // Never advertise a cheap rescan. A second scan fails closed.
   info->estimatedCost = 1000000;
@@ -143,7 +149,7 @@ static const sqlite3_module module = {
   openStream, closeStream, filterStream, nextStream, eofStream, columnStream, rowidStream
 };
 
-SQLITE_API int dart_sqlite3_stream(sqlite3 *db, int orderColumn
+SQLITE_API int dart_sqlite3_stream(sqlite3 *db, int orderMask
 #ifndef __wasm__
                                     , StreamCall *call
 #endif
@@ -151,7 +157,7 @@ SQLITE_API int dart_sqlite3_stream(sqlite3 *db, int orderColumn
   Stream *s = sqlite3_malloc(sizeof(Stream));
   if (!s) return SQLITE_NOMEM;
   s->db = db;
-  s->orderColumn = orderColumn;
+  s->orderMask = orderMask;
   s->started = 0;
 #ifdef __wasm__
   s->call = dart_stream_call;

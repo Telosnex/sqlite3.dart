@@ -12,7 +12,7 @@ extension type _Controls(JSObject exports) {
   @JS('dart_sqlite3_progress')
   external void progress(int db, int interval);
   @JS('dart_sqlite3_stream')
-  external int stream(int db, int orderColumn);
+  external int stream(int db, int orderMask);
   @JS('sqlite3_limit')
   external int limit(int db, int category, int value);
 }
@@ -28,13 +28,14 @@ extension WasmQueryControls on CommonDatabase {
   }
 
   /// Registers dart_stream on a disposable query connection only.
-  void installTextStream(SqliteTextStream source, {int? orderColumn}) {
+  void installTextStream(SqliteTextStream source, {int orderMask = 0}) {
     final raw = _owned;
     final hooks = raw.bindings.callbacks.textStreams;
     if (hooks.containsKey(raw.db)) throw StateError('Stream already installed');
-    if (_Controls(
-          raw.bindings.instance.exports,
-        ).stream(raw.db, orderColumn ?? -1) !=
+    if (_Controls(raw.bindings.instance.exports).stream(
+          raw.db,
+          RangeError.checkValueInInterval(orderMask, 0, 0xffff, 'orderMask'),
+        ) !=
         0) {
       throw StateError('Stream installation failed');
     }

@@ -9,12 +9,16 @@ class _Rows implements SqliteTextStream {
   int reads = 0;
   late int used;
   late List<StreamConstraint> filters;
-  late bool? order;
+  late StreamOrder? order;
   @override
-  void start(int columns, List<StreamConstraint> hints, bool? descending) {
+  void start(
+    int columns,
+    List<StreamConstraint> hints,
+    StreamOrder? requested,
+  ) {
     used = columns;
     filters = hints;
-    order = descending;
+    order = requested;
   }
 
   @override
@@ -23,7 +27,7 @@ class _Rows implements SqliteTextStream {
   String column(int index) {
     reads++;
     if (index == 1) throw StateError('sensitive');
-    return 'row${order == true ? 4 - position : position}';
+    return 'row${order?.descending == true ? 4 - position : position}';
   }
 }
 
@@ -34,7 +38,7 @@ void main() {
     db = sqlite3.openInMemory();
     addTearDown(db.close);
     rows = _Rows();
-    db.installTextStream(rows, orderColumn: 0);
+    db.installTextStream(rows, orderMask: 3);
     db.execute(
       'CREATE VIRTUAL TABLE data USING dart_stream(a,b); CREATE TEMP VIEW messages AS SELECT a,b FROM main.data;',
     );
@@ -58,10 +62,19 @@ void main() {
           .single['a'],
       'row3',
     );
+    expect(rows.order?.column, 0);
     expect(rows.used, 1);
     expect(rows.position, 1);
     expect(rows.filters.single.comparison, StreamComparison.greaterOrEqual);
     expect(rows.filters.single.value, 'row1');
+  });
+  test('a different group key can consume another declared order', () {
+    expect(
+      () => db.select('SELECT b,count(*) FROM data GROUP BY b'),
+      throwsA(isA<SqliteException>()),
+    );
+    expect(rows.order?.column, 1);
+    expect(rows.order?.descending, false);
   });
   test('does not push NOCASE or IN', () {
     expect(
